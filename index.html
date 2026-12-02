@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Fera que Cresce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/*
+VOICE: brincalhão e acolhedor, feito para criança + adulto jogarem juntos na sessão
+IDEA: uma mesa de jogo com seis montes de cartas coloridas
+PICTURE: a própria carta, grande, que vira com um toque
+COLOUR and TYPE: roxo profundo do baralho como mesa, cada monte com a cor da sua categoria; Fredoka nos títulos, Nunito no texto
+LAYOUT: início = grade de montes; jogo = carta no centro e botões grandes embaixo
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4eefc,#1a0d33);--table:light-dark(#38196b,#2a1252);--ink:light-dark(#1f1238,#f3ecff);
+  --soft:light-dark(#6b5a8a,#bfb0de);--panel:light-dark(#ffffff,#26164a);--line:light-dark(#e3d9f3,#3b2766);
+  --ok:#18a058;--pink:#fd56a6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fbb203;outline-offset:2px}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+[hidden]{display:none!important}
+.screen{display:none;min-height:100%;flex-direction:column}
+.screen.on{display:flex}
+
+/* topo */
+.top{background:var(--table);color:#fff;padding:18px max(4vw,16px) 22px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:clamp(26px,6vw,40px);font-weight:700}
+.top h1 b{color:#ff8a3d;font-weight:700}
+.top p{margin:4px 0 0;color:#d9ccf5;font-size:15px}
+.back{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
+.back svg{width:22px;height:22px}
+.top .grow{flex:1}
+
+/* início */
+.wrap{width:100%;max-width:1000px;margin:0 auto;padding:20px max(4vw,16px) 32px}
+.decks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:640px){.decks{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+.deck{position:relative;text-align:center;padding:0}
+.stack{position:relative;aspect-ratio:378/528;margin-bottom:10px}
+.stack img{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.stack img:nth-child(1){transform:translate(6px,6px) rotate(3deg);filter:brightness(.8)}
+.stack img:nth-child(2){transform:translate(3px,3px) rotate(1.5deg);filter:brightness(.9)}
+.stack img:nth-child(3){box-shadow:0 10px 22px rgba(30,10,60,.28)}
+.deck:hover .stack img:nth-child(3){transform:translateY(-4px)}
+.deck .name{font-family:Fredoka;font-weight:600;font-size:17px;display:block}
+.deck .count{font-size:14px;color:var(--soft);font-weight:700}
+.badge{position:absolute;top:-8px;right:-6px;z-index:2;background:var(--c);color:#fff;font:700 14px Fredoka;min-width:32px;height:32px;padding:0 8px;border-radius:16px;display:grid;place-items:center;border:3px solid var(--bg)}
+.deck.empty .stack img:nth-child(3){opacity:.35;filter:grayscale(.6)}
+.deck.empty .stack img:nth-child(1),.deck.empty .stack img:nth-child(2){display:none}
+
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:26px}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+.pill{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:64px;border-radius:18px;background:var(--panel);border:2px solid var(--line);text-align:left;font-weight:800}
+.pill svg{width:30px;height:30px;flex:none}
+.pill small{display:block;font-weight:600;color:var(--soft);font-size:14px}
+.pill.sos{background:var(--pink);border-color:var(--pink);color:#fff}
+.pill.sos small{color:#ffe3f0}
+.credit{text-align:center;color:var(--soft);font-size:13px;margin-top:28px}
+
+/* mesa de jogo */
+.play{flex:1;background:radial-gradient(120% 80% at 50% 30%,var(--tint),var(--table));display:flex;flex-direction:column;align-items:center;padding:22px 16px 28px;gap:20px}
+.scene{width:min(78vw,340px,calc((100vh - 280px)*0.716));aspect-ratio:378/528;perspective:1400px}
+.card{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.25,1)}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.face img{width:100%;height:100%;display:block}
+.face.front{transform:rotateY(180deg)}
+.card.leave{animation:leave .45s ease-in forwards}
+.card.enter{animation:enter .4s ease-out}
+@keyframes leave{to{transform:rotateY(180deg) translate(-120%,-30%) rotate(-12deg);opacity:0}}
+@keyframes enter{from{transform:translateY(40px) scale(.94);opacity:0}}
+.hint{color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;opacity:.95}
+.hint svg{width:22px;height:22px;animation:tap 1.4s ease-in-out infinite}
+@keyframes tap{50%{transform:scale(.85)}}
+.actions{display:none;width:min(100%,420px);gap:10px;flex-direction:column}
+.actions.on{display:flex}
+.big{min-height:58px;border-radius:16px;font:600 19px Fredoka;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.big svg{width:24px;height:24px}
+.big.done{background:var(--ok);color:#fff}
+.big.diary{background:#fff;color:#38196b}
+.ghost{color:#fff;font-weight:700;font-size:15px;min-height:44px;text-decoration:underline;text-underline-offset:3px;opacity:.9}
+.emptyMsg{color:#fff;text-align:center;max-width:340px}
+.emptyMsg h2{font-size:28px;margin-bottom:8px}
+.emptyMsg .big{margin-top:16px;background:#fff;color:#38196b;width:100%}
+
+/* feitas e diário */
+.group{margin-bottom:26px}
+.group h3{font-size:19px;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.group h3 i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.thumbs button{padding:0;border-radius:10px;overflow:hidden;box-shadow:0 3px 10px rgba(30,10,60,.2)}
+.thumbs img{width:100%;display:block;aspect-ratio:378/528}
+.none{color:var(--soft);text-align:center;padding:40px 10px;font-weight:700}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.tbtn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--panel);border:2px solid var(--line);font-weight:800;display:inline-flex;align-items:center;gap:8px}
+.tbtn svg{width:20px;height:20px}
+.tbtn.warn{color:#c0392b}
+.entry{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;background:var(--panel);border:2px solid var(--line);border-left:6px solid var(--c);border-radius:16px;padding:14px;margin-bottom:12px}
+.entry img{width:72px;border-radius:8px;aspect-ratio:378/528}
+.entry h4{margin:0;font:600 17px Fredoka}
+.entry .meta{font-size:13px;color:var(--soft);font-weight:700}
+.entry p{margin:8px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.entry .ops{display:flex;gap:4px;flex-wrap:wrap}
+.entry .ops button{min-height:40px;padding:0 10px;font-weight:800;color:var(--soft);font-size:14px}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(15,5,35,.6);padding:0}
+.modal.on{display:flex}
+.sheet{width:min(100%,560px);max-height:92vh;overflow:auto;background:var(--panel);border-radius:22px 22px 0 0;padding:20px 18px 24px}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:22px}}
+.sheet .head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.sheet .head img{width:64px;border-radius:8px;aspect-ratio:378/528}
+.sheet h2{font-size:22px;font-weight:600}
+.sheet .q{color:var(--soft);font-weight:700;margin:2px 0 0;font-size:15px}
+textarea{width:100%;min-height:170px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:17px/1.5 Nunito;padding:14px;resize:vertical}
+.sheet .btns{display:flex;gap:10px;margin-top:14px}
+.sheet .btns button{flex:1;min-height:52px;border-radius:14px;font:600 18px Fredoka}
+.primary{background:#38196b;color:#fff}
+:root[data-theme=dark] .primary{background:#7b4fd6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .primary{background:#7b4fd6}}
+.secondary{background:var(--bg);border:2px solid var(--line)!important}
+.view img{width:min(100%,320px);display:block;margin:0 auto 14px;border-radius:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:#1f1238;color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;z-index:30;white-space:nowrap;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card.leave,.card.enter,.hint svg{animation:none}}
+</style>
+</head>
+<body>
+
+<!-- INÍCIO -->
+<section class="screen on" id="home">
+  <header class="top">
+    <div class="grow">
+      <h1>A <b>Fera</b> que Cresce</h1>
+      <p>Descobrindo como cuidar do que sinto</p>
+    </div>
+  </header>
+  <div class="wrap">
+    <div class="decks" id="decks"></div>
+    <div class="row">
+      <button class="pill" id="goDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg><span>Cartas feitas<small id="doneCount">0 cartas</small></span></button>
+      
+      <button class="pill sos" id="goSos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><span>Fera grande demais<small>Carta de ajuda</small></span></button>
+    </div>
+    <p class="credit">Mayron Simões · Psicólogo CRP 16/7824</p>
+  </div>
+</section>
+
+<!-- JOGO -->
+<section class="screen" id="game">
+  <header class="top">
+    <button class="back" data-go="home" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="grow"><h1 id="gTitle" style="font-size:clamp(22px,5vw,32px)"></h1><p id="gCount"></p></div>
+  </header>
+  <div class="play" id="play">
+    <div class="scene" id="scene">
+      <button class="card" id="card" aria-label="Virar carta">
+        <div class="face back-face"><img id="imgBack" alt="Verso da carta"></div>
+        <div class="face front"><img id="imgFront" alt=""></div>
+      </button>
+    </div>
+    <div class="hint" id="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10a2 2 0 0 1 4 0v1a2 2 0 0 1 3 1.7V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L5 15.5a1.8 1.8 0 0 1 3-2L9 15"/></svg>Toque na carta para virar</div>
+    <div class="actions" id="actions">
+      <button class="big done" id="bDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Feito</button>
+      
+      <button class="ghost" id="bSkip">Devolver ao monte e tirar outra</button>
+    </div>
+    <div class="emptyMsg" id="emptyMsg" hidden>
+      <h2>Monte completo!</h2>
+      <p>Vocês fizeram todas as cartas desta categoria.</p>
+      <button class="big" data-go="done">Ver cartas feitas</button>
+    </div>
+  </div>
+</section>
+
+<!-- FEITAS -->
+<section class="screen" id="done">
+  <header class="top">
+    <button class="back" data-go="home" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="grow"><h1 style="font-size:clamp(22px,5vw,32px)">Cartas feitas</h1><p id="dSub"></p></div>
+  </header>
+  <div class="wrap">
+    <div class="toolbar"><button class="tbtn warn" id="bReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Recomeçar o jogo</button></div>
+    <div id="doneList"></div>
+  </div>
+</section>
+
+
+
+<!-- MODAIS -->
+
+<div class="modal" id="mView" role="dialog" aria-modal="true">
+  <div class="sheet view">
+    <img id="vImg" alt="">
+    <div class="btns"><button class="secondary" id="vBack">Devolver ao monte</button><button class="primary" data-close>Fechar</button></div>
+  </div>
+</div>
+<div class="modal" id="mAsk" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h2 id="aTitle"></h2><p class="q" id="aText" style="margin:8px 0 0"></p>
+    <div class="btns"><button class="secondary" data-close>Cancelar</button><button class="primary" id="aOk">Confirmar</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const CATS=[
+ {id:'conhecendo',name:'Conhecendo a Fera',color:'#38196b',back:51,cards:[
+  [1,'Todo mundo tem uma fera','Qual nome você quer dar para a sua fera?'],
+  [2,'Crescer faz a fera crescer','Que coisa nova anda deixando sua fera grande?'],
+  [3,'A fera dá avisos','Qual aviso você sente primeiro?'],
+  [4,'A fera tem vários tamanhos','No termômetro: de que tamanho ela está agora?'],
+  [5,'Você não é a fera','O que você faz bem quando a fera está calma?'],
+  [6,'A fera sempre passa','Lembra de quando a fera foi embora? Como foi?'],
+  [7,'A fera adora regras duras','Qual regra a sua fera mais grita?'],
+  [8,'Domar não é esconder','O que você quer fazer, mesmo com a fera junto?'],
+  [9,'Pedir ajuda é coisa de quem é forte','Quem são os seus adultos de confiança?']]},
+ {id:'sinais',name:'Sinais do Corpo',color:'#107a8b',back:52,cards:[
+  [10,'Coração','Como estava o seu coração?'],[11,'Respiração','A respiração estava devagar ou rápida?'],
+  [12,'Mãos','Como as suas mãos ficaram?'],[13,'Rosto','As bochechas estavam quentes ou frias?'],
+  [14,'Barriga','O que você sentiu aí dentro?'],[15,'Músculos','O que você notou no corpo?'],
+  [16,'Voz','Qual é a voz da sua fera?'],[17,'Cabeça','Os pensamentos estavam rápidos?'],
+  [18,'Pernas','Como as pernas ficaram depois?']]},
+ {id:'desafio',name:'Desafio do Corpo',color:'#f94a0d',back:54,cards:[
+  [19,'Pular corda','O coração estava rápido como o da fera?'],[20,'Polichinelos','A respiração estava rápida ou devagar?'],
+  [21,'Corrida parada','Em quanto tempo o coração acalmou?'],[22,'Agachamento','Em que parte do corpo você sentiu calor?'],
+  [23,'Pulo de sapo','As pernas estavam tremendo ou firmes?'],[24,'Empurra parede','Como os braços ficaram depois?'],
+  [25,'Moinho de vento','O corpo ficou agitado ou cansado?'],[26,'Dança da fera','O que mudou no corpo quando você parou?'],
+  [27,'Sopro forte','A cabeça ficou leve ou pesada?']]},
+ {id:'ferramentas',name:'Ferramentas da Calma',color:'#e9a400',back:55,cards:[
+  [28,'Respiração da fera sonolenta','Como você se sentiu depois?'],[29,'Apertar e soltar','Como ficou a força da fera?'],
+  [30,'Abraço de urso','O que mudou no corpo?'],[31,'Meu cantinho calmo','Como é o seu cantinho calmo?'],
+  [32,'Olhar, tocar, ouvir','O que você viu, tocou e ouviu?'],[33,'Água devagar','Como o corpo ficou depois?'],
+  [34,'Contar para um adulto','Para quem você pode contar?']]},
+ {id:'flexibilizando',name:'Flexibilizando Regras',color:'#ed2100',back:56,cards:[
+  [35,'Tudo perfeito','Quando a fera diz isso? O que você pode dizer?'],[36,'O plano mudou','Quando a fera diz isso? O que você pode dizer?'],
+  [37,'Ganhar sempre','Quando a fera diz isso? O que você pode dizer?'],[38,'Errei','Quando a fera diz isso? O que você pode dizer?'],
+  [39,'Do meu jeito','Quando a fera diz isso? O que você pode dizer?'],[40,'Não gostou','Quando a fera diz isso? O que você pode dizer?'],
+  [41,'Proibido sentir raiva?','Quando a fera diz isso? O que você pode dizer?'],[42,'Começou errado','Quando a fera diz isso? O que você pode dizer?']]},
+ {id:'fala',name:'A Fera Fala',color:'#fd56a6',back:53,cards:[
+  [43,'“Ninguém gosta de mim.”','Em quais momentos a fera diz isso?'],[44,'“Eu nunca consigo nada.”','Em quais momentos a fera diz isso?'],
+  [45,'“Isso é injusto e nunca vai melhorar.”','Em quais momentos a fera diz isso?'],[46,'“Eu sou o pior de todos.”','Em quais momentos a fera diz isso?'],
+  [47,'“Não vou conseguir parar de ficar bravo.”','Em quais momentos a fera diz isso?'],[48,'“Tudo dá errado comigo.”','Em quais momentos a fera diz isso?'],
+  [49,'“Eu não aguento.”','Em quais momentos a fera diz isso?']]}
+];
+const SOS={n:50,title:'Quando a Fera fica grande demais',q:'O que ajudou a fera a diminuir?',cat:{name:'Carta de ajuda',color:'#fd56a6'}};
+const img=n=>'img/c'+String(n).padStart(2,'0')+'.webp';
+const CARD={};CATS.forEach(c=>c.cards.forEach(([n,t,q])=>CARD[n]={n,title:t,q,cat:c}));CARD[50]=SOS;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+/* estado salvo no aparelho */
+const KEY='feraQueCresce.v1';
+let S={done:[]};
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);S.done=Array.isArray(d.done)?d.done:[];}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não consegui salvar neste aparelho')}}
+
+let cur=null,curCard=null,flipped=false,busy=false,viewing=null,writing=null,editId=null;
+
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);
+  if(id==='home')renderHome();if(id==='done')renderDone();
+  try{history.replaceState(null,'',id==='home'?location.pathname+location.search:'#'+(id==='game'&&cur?cur.id:id))}catch(e){}}
+const left=c=>c.cards.filter(([n])=>!S.done.includes(n));
+
+function renderHome(){
+  $('decks').innerHTML=CATS.map(c=>{const l=left(c).length,b=img(c.back);
+    return `<button class="deck${l?'':' empty'}" data-deck="${c.id}" style="--c:${c.color}" aria-label="${esc(c.name)}, ${l} cartas">
+      <div class="stack"><img src="${b}" alt=""><img src="${b}" alt=""><img src="${b}" alt=""><span class="badge">${l}</span></div>
+      <span class="name">${esc(c.name)}</span><span class="count">${l?l+' de '+c.cards.length+' cartas':'Monte completo'}</span></button>`}).join('');
+  const d=S.done.length;$('doneCount').textContent=d===1?'1 carta':d+' cartas';
+}
+
+/* jogo */
+function openDeck(id){cur=CATS.find(c=>c.id===id);if(!cur)return;
+  $('play').style.setProperty('--tint',cur.color);$('imgBack').src=img(cur.back);$('gTitle').textContent=cur.name;
+  show('game');deal();}
+function deal(){
+  const l=left(cur);$('gCount').textContent=l.length?(l.length===1?'1 carta no monte':l.length+' cartas no monte'):'Nenhuma carta no monte';
+  const card=$('card');card.classList.remove('flip','leave');flipped=false;
+  $('actions').classList.remove('on');
+  if(!l.length){$('scene').hidden=true;$('hint').hidden=true;$('emptyMsg').hidden=false;curCard=null;return}
+  $('scene').hidden=false;$('hint').hidden=false;$('emptyMsg').hidden=true;
+  const pool=l.filter(([n])=>!curCard||n!==curCard.n||l.length===1);
+  const pick=pool[Math.floor(Math.random()*pool.length)];curCard=CARD[pick[0]];
+  $('imgFront').src=img(curCard.n);$('imgFront').alt=curCard.title;
+  card.classList.remove('enter');void card.offsetWidth;card.classList.add('enter');
+}
+$('card').addEventListener('click',()=>{if(busy||flipped||!curCard)return;flipped=true;$('card').classList.add('flip');$('hint').hidden=true;
+  setTimeout(()=>$('actions').classList.add('on'),350)});
+function away(after){busy=true;const card=$('card');card.classList.add('leave');
+  const t=matchMedia('(prefers-reduced-motion: reduce)').matches?0:430;setTimeout(()=>{busy=false;after()},t)}
+$('bDone').addEventListener('click',()=>{if(!curCard||busy)return;if(!S.done.includes(curCard.n))S.done.push(curCard.n);save();toast('Carta foi para as feitas');away(deal)});
+$('bSkip').addEventListener('click',()=>{if(busy)return;away(deal)});
+
+
+/* feitas */
+function renderDone(){
+  const n=S.done.length;$('dSub').textContent=n?(n===1?'1 carta feita':n+' cartas feitas'):'Nenhuma ainda';
+  $('bReset').hidden=!n;
+  if(!n){$('doneList').innerHTML='<p class="none">Quando tocarem em “Feito”, a carta aparece aqui.</p>';return}
+  $('doneList').innerHTML=CATS.map(c=>{const ds=c.cards.filter(([k])=>S.done.includes(k));if(!ds.length)return'';
+    return `<div class="group" style="--c:${c.color}"><h3><i></i>${esc(c.name)} <span class="count" style="font:700 14px Nunito;color:var(--soft)">${ds.length}/${c.cards.length}</span></h3>
+    <div class="thumbs">${ds.map(([k,t])=>`<button data-view="${k}" aria-label="${esc(t)}"><img src="${img(k)}" alt="" loading="lazy"></button>`).join('')}</div></div>`}).join('');
+}
+function openView(n){viewing=CARD[n];$('vImg').src=img(n);$('vImg').alt=viewing.title;$('vBack').hidden=!S.done.includes(n);open('mView')}
+$('vBack').addEventListener('click',()=>{S.done=S.done.filter(x=>x!==viewing.n);save();close('mView');renderDone();toast('Carta voltou para o monte')});
+
+$('bReset').addEventListener('click',()=>ask('Recomeçar o jogo?','Todas as cartas voltam para os montes.',()=>{S.done=[];save();renderDone();toast('Cartas de volta aos montes')}));
+
+/* modais */
+function open(id){$(id).classList.add('on')}
+function close(id){$(id).classList.remove('on')}
+let askFn=null;function ask(t,x,fn){$('aTitle').textContent=t;$('aText').textContent=x;askFn=fn;open('mAsk')}
+$('aOk').addEventListener('click',()=>{close('mAsk');askFn&&askFn()});
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))m.classList.remove('on')}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'))});
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-deck],[data-go],[data-view]');if(!t)return;
+  if(t.dataset.deck)openDeck(t.dataset.deck);
+  else if(t.dataset.go)show(t.dataset.go);
+  else if(t.dataset.view)openView(+t.dataset.view);
+});
+$('goDone').addEventListener('click',()=>show('done'));
+$('goSos').addEventListener('click',()=>openView(50));
+
+/* pré-carrega os versos */
+CATS.forEach(c=>{const i=new Image();i.src=img(c.back)});
+const h=location.hash.slice(1);
+if(CATS.some(c=>c.id===h))openDeck(h);else if(h==='done')show(h);else renderHome();
+}
+</script>
+</body>
+</html>
